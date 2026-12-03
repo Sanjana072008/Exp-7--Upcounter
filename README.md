@@ -1,4 +1,4 @@
-# Exp-7--Upcounter
+<img width="1327" height="710" alt="Screenshot 2026-12-03 201131" src="https://github.com/user-attachments/assets/044231df-6fb6-458e-8e4b-4612cd9c1627" /><img width="1327" height="710" alt="Screenshot 2026-12-03 201131" src="https://github.com/user-attachments/assets/5c57d78d-c8ac-4c6d-a9be-82510ff69730" /><img width="1327" height="710" alt="Screenshot 2026-12-03 201131" src="https://github.com/user-attachments/assets/cf30b5ec-000b-4d74-8139-2517b40cf87d" /><img width="1327" height="710" alt="Screenshot 2026-12-03 201131" src="https://github.com/user-attachments/assets/fdda53cc-dbdc-4481-9d0d-a22f3d5b9aad" /><img width="1327" height="710" alt="Screenshot 2026-12-03 201131" src="https://github.com/user-attachments/assets/b66cb681-90d9-48ca-a8bd-0311ea07a83e" /><img width="1327" height="710" alt="Screenshot 2026-12-03 201131" src="https://github.com/user-attachments/assets/fcfe00d2-6039-4dd4-9089-9f1989a858ed" /># Exp-7--Upcounter
 # Design and Verification of a 4-bit Synchronous Up-Counter
 ## Aim
 To design and verify a 4-bit Synchronous Up-Counter using Verilog HDL, and to observe its behaviour using a testbench and VCD waveform.
@@ -19,12 +19,80 @@ else if (en) count <= count + 1;   // increments, wraps 1111 -> 0000
 else count <= count;                // holds present value
 
 ## Design / RTL Program
-
-
-
+```
+// gedit up_counter.v
+ 
+module up_counter (
+    input  wire       clk,    // clock
+    input  wire       rst,    // asynchronous active-high reset
+    input  wire       en,     // count enable
+    output reg  [3:0] count   // 4-bit count output
+);
+    always @(posedge clk or posedge rst) begin
+        if (rst)
+            count <= 4'b0000;
+        else if (en)
+            count <= count + 1'b1;   // increment, wraps 1111 -> 0000
+        else
+            count <= count;          // hold
+    end
+endmodule
+```
 ## Testbench Program
-
-
+```
+// gedit tb7.v
+ 
+module tb7;
+    reg  clk, rst, en;
+    wire [3:0] count;
+ 
+    // Instantiate the up-counter
+    up_counter uut (
+        .clk(clk),
+        .rst(rst),
+        .en(en),
+        .count(count)
+    );
+ 
+    // ---- Clock generation: 10 time-unit period ----
+    initial clk = 0;
+    always #5 clk = ~clk;
+ 
+    initial begin
+        // ---- VCD dump setup ----
+        $dumpfile("up_counter.vcd");   // name of the VCD file to be generated
+        $dumpvars(0, tb7);               // dump all signals in this testbench hierarchy
+ 
+        $monitor("Time=%0t rst=%b clk=%b en=%b | count=%b (%0d)",
+                  $time, rst, clk, en, count, count);
+ 
+        // ---- Apply asynchronous reset ----
+        rst = 1; en = 0;
+        #7  rst = 0;
+ 
+        // ---- Disable counting: count should hold at 0 ----
+        @(negedge clk);
+        @(negedge clk);
+ 
+        // ---- Enable counting and let it run past overflow ----
+        en = 1;
+        repeat (18) @(negedge clk);   // 18 clocks: 4-bit count wraps around once
+ 
+        // ---- Disable again and confirm the count holds ----
+        en = 0;
+        @(negedge clk);
+        @(negedge clk);
+ 
+        // ---- Apply reset again mid-simulation ----
+        rst = 1;
+        @(negedge clk);
+        rst = 0; en = 1;
+        repeat (3) @(negedge clk);
+ 
+        #20 $finish;
+    end
+endmodule
+```
 
 
 ## Operation / Truth Table
@@ -89,6 +157,7 @@ The design was compiled and simulated using Synopsys VCS, and the functionality 
 
 ## Output
 
+<img width="1327" height="710" alt="Screenshot 2026-12-03 201131" src="https://github.com/user-attachments/assets/a78a0a91-a8a3-4f1f-b48f-6484a4be8039" />
 
 
 ## Viva-Voce Questions
